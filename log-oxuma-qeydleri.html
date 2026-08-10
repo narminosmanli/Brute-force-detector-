@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log Oxuma Qeydləri — Brute-Force Aşkarlama (Gözlə)</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #161d27;
+    --border: #2a3441;
+    --text: #e6edf3;
+    --muted: #8b98a5;
+    --accent: #4fd1c5;
+    --danger: #ff6b6b;
+    --safe: #6bd97a;
+    --code-bg: #0a0e13;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Tahoma, sans-serif;
+    line-height: 1.7;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+  h1 {
+    font-size: 1.6rem;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 12px;
+    margin-bottom: 8px;
+  }
+  .subtitle { color: var(--muted); margin-bottom: 32px; font-size: 0.95rem; }
+  h2 {
+    font-size: 1.15rem;
+    color: var(--accent);
+    margin-top: 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    background: var(--accent);
+    color: #0f1419;
+    font-weight: 700;
+    border-radius: 50%;
+    width: 26px; height: 26px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-top: 14px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    color: #c9d1d9;
+    margin: 12px 0;
+  }
+  .danger-tag {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .safe-tag {
+    color: var(--safe);
+    font-weight: 600;
+  }
+  .attack-ip {
+    display: inline-block;
+    background: rgba(255,107,107,0.12);
+    color: var(--danger);
+    border: 1px solid rgba(255,107,107,0.3);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 0.85rem;
+  }
+  ul { padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 0.9rem;
+  }
+  .summary-table th, .summary-table td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+  }
+  .summary-table th {
+    background: rgba(79,209,197,0.08);
+    color: var(--accent);
+  }
+  .note {
+    background: rgba(79,209,197,0.08);
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin-top: 20px;
+    font-size: 0.92rem;
+  }
+  code { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<h1>Log Oxuma Qeydləri</h1>
+<div class="subtitle">Brute-force hücumlarını skriptsiz, gözlə tanımaq — sample_auth.log əsasında</div>
+
+<h2><span class="badge">1</span> Eyni IP-dən dalbadal uğursuz cəhdlər</h2>
+<div class="card">
+<pre>Aug 10 09:02:14 ... Failed password for root from 45.155.204.11 port 40011
+Aug 10 09:02:16 ... Failed password for root from 45.155.204.11 port 40012
+Aug 10 09:02:18 ... Failed password for root from 45.155.204.11 port 40013</pre>
+<p>Eyni IP, arası cəmi <span class="danger-tag">2 saniyə</span> — insan bu sürətlə yaza bilməz. Bu, avtomatik skriptin əlamətidir.</p>
+</div>
+
+<h2><span class="badge">2</span> Müxtəlif istifadəçi adları sınanır (username guessing)</h2>
+<div class="card">
+<pre>Failed password for root from 45.155.204.11
+Failed password for admin from 45.155.204.11
+Failed password for test from 45.155.204.11</pre>
+<p>Bir IP ardıcıl olaraq <code>root</code>, <code>admin</code>, <code>test</code> kimi <b>ümumi/adi</b> adları sınayır. Normal istifadəçi öz adını unutmur — bu, hücumçunun "adi adları sınayaq" strategiyasıdır.</p>
+</div>
+
+<h2><span class="badge">3</span> Password spraying — default hesab adları</h2>
+<div class="card">
+<pre>Failed password for root from 185.220.101.4
+Failed password for oracle from 185.220.101.4
+Failed password for postgres from 185.220.101.4
+Failed password for admin from 185.220.101.4
+Failed password for ubuntu from 185.220.101.4</pre>
+<p>Bu dəfə sınanan adlar <b>konkret proqram/server default hesablarıdır</b>: <code>oracle</code> (Oracle DB), <code>postgres</code> (PostgreSQL), <code>ubuntu</code> (Ubuntu server default istifadəçisi).</p>
+<p><b>Fərq #2 ilə:</b></p>
+<ul>
+  <li><b>Username guessing</b> = "gəl adi adları sınayaq" (root, admin, test)</li>
+  <li><b>Password spraying</b> = "bu server-də yəqin Oracle/Postgres/Ubuntu var, o hesabları sınayaq" — yəni hücumçu server üzərində nə işləyə biləcəyini bilib, məqsədli seçim edir</li>
+</ul>
+</div>
+
+<h2><span class="badge">4</span> Klassik brute-force — sabit hədəf, sürətli təkrar</h2>
+<div class="card">
+<pre>13:11:02, 13:11:04, 13:11:06 ... 13:11:20  (10 dəfə)
+Failed password for root from 194.61.24.102</pre>
+<p>Şübhəli əlamətlər:</p>
+<ul>
+  <li><b>Sürət:</b> hər dəfə dəqiq <span class="danger-tag">2 saniyə</span> interval — insan yazısı heç vaxt bu qədər dəqiq olmur</li>
+  <li><b>Sabitlik:</b> interval dəqiq təkrarlanır → avtomatlaşdırılmış skriptin əlaməti</li>
+  <li><b>Təkrarlanan hədəf:</b> hər dəfə eyni istifadəçi (<code>root</code>) — yalnız parol dəyişdirilir (dictionary attack)</li>
+</ul>
+</div>
+
+<h2><span class="badge">5</span> Normal giriş necə görünür? (müqayisə üçün)</h2>
+<div class="card">
+<pre>Aug 10 08:12:01 ... Accepted password for narmin from 192.168.1.15 port 51322
+Aug 10 20:44:xx ... Accepted password for narmin from 192.168.1.15 port 52233</pre>
+<ul>
+  <li><span class="safe-tag">Accepted</span>, <span class="danger-tag">Failed</span> yox</li>
+  <li>Eyni IP, amma cəhdlər arası <b>saatlarla</b> fərq — insan davranışı</li>
+  <li>Həmişə <b>eyni</b> istifadəçi adı — öz adını dəyişmir</li>
+</ul>
+</div>
+
+<h2><span class="badge">★</span> Xülasə cədvəli</h2>
+<table class="summary-table">
+  <tr><th>IP</th><th>Növ</th><th>Əlamət</th></tr>
+  <tr>
+    <td><span class="attack-ip">45.155.204.11</span></td>
+    <td>Username guessing</td>
+    <td>Adi adlar sınanır (root, admin, test)</td>
+  </tr>
+  <tr>
+    <td><span class="attack-ip">185.220.101.4</span></td>
+    <td>Password spraying</td>
+    <td>Default proqram hesabları sınanır (oracle, postgres, ubuntu)</td>
+  </tr>
+  <tr>
+    <td><span class="attack-ip">194.61.24.102</span></td>
+    <td>Klassik brute-force</td>
+    <td>Sabit hədəf (root), dəqiq 2 saniyə interval, 10 cəhd</td>
+  </tr>
+</table>
+
+<div class="note">
+<b>Yadda saxla:</b> Log oxuyanda 3 sual ver — Sürət insan üçün mümkündürmü? Hədəf (istifadəçi adı) dəyişirmi? Nəticə "Accepted" yoxsa "Failed"dir? Bu 3 sual əksər halda hücumu adi girişdən ayırmağa kifayət edir.
+</div>
+
+</body>
+</html>
